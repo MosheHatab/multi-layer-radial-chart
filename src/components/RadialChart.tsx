@@ -100,18 +100,52 @@ export function RadialChart(props: RadialChartProps): JSX.Element {
 
 	const hoverEnabled = showTooltip || Boolean(onSegmentHover) || Boolean(onSegmentLeave);
 
+	// One stable callback per ring, so memoized rings do not re-render (and
+	// recompute their arc paths) on every pointer move that updates the tooltip.
+	const ringHandlers = useMemo(
+		() =>
+			normalized.map((datum, index) => ({
+				onHover: hoverEnabled
+					? (hovered: NormalizedDatum, clientX: number, clientY: number): void =>
+							handleHover(hovered, index, clientX, clientY)
+					: undefined,
+				onLeave: hoverEnabled ? (): void => handleLeave(datum, index) : undefined,
+				onActivate: onSegmentClick
+					? (clicked: NormalizedDatum): void => onSegmentClick(clicked, index)
+					: undefined,
+			})),
+		[normalized, hoverEnabled, handleHover, handleLeave, onSegmentClick],
+	);
+
 	const shouldAnimate = animate && !prefersReducedMotion;
 	const containerClassName = ["rc-container", className].filter(Boolean).join(" ");
 
 	return (
 		<div className={containerClassName} ref={containerRef} style={{ width: size ?? "100%" }}>
-			<div className="rc-chart" style={{ width: resolvedSize, height: resolvedSize }}>
+			{/*
+			 * Without a fixed size the chart is a square that fills its container
+			 * (CSS aspect-ratio) and the SVG scales via its viewBox, so there is
+			 * no jump from MIN_SIZE to the measured size on first paint or in SSR.
+			 */}
+			<div
+				className="rc-chart"
+				style={
+					size === undefined
+						? { width: "100%", aspectRatio: "1 / 1" }
+						: { width: resolvedSize, height: resolvedSize }
+				}
+			>
+				{/*
+				 * role="group" (not "img"): an img role makes its children
+				 * presentational, which would hide the rings' progressbar roles,
+				 * tab stops and click actions from screen readers.
+				 */}
 				<svg
 					className="rc-svg"
 					viewBox={`0 0 ${resolvedSize} ${resolvedSize}`}
-					width={resolvedSize}
-					height={resolvedSize}
-					role="img"
+					width={size === undefined ? "100%" : resolvedSize}
+					height={size === undefined ? "100%" : resolvedSize}
+					role="group"
 					aria-label={buildChartLabel(normalized)}
 				>
 					{rings.map((ring, index) => {
@@ -130,16 +164,9 @@ export function RadialChart(props: RadialChartProps): JSX.Element {
 								animate={shouldAnimate}
 								durationMs={animationDurationMs}
 								maxSweepDegrees={maxSweepDegrees}
-								onHover={
-									hoverEnabled
-										? (hovered, clientX, clientY) =>
-												handleHover(hovered, index, clientX, clientY)
-										: undefined
-								}
-								onLeave={hoverEnabled ? () => handleLeave(datum, index) : undefined}
-								onActivate={
-									onSegmentClick ? (clicked) => onSegmentClick(clicked, index) : undefined
-								}
+								onHover={ringHandlers[index]?.onHover}
+								onLeave={ringHandlers[index]?.onLeave}
+								onActivate={ringHandlers[index]?.onActivate}
 							/>
 						);
 					})}

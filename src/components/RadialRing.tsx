@@ -1,4 +1,4 @@
-import { type JSX, type KeyboardEvent, type PointerEvent, type Ref, useId } from "react";
+import { type JSX, type KeyboardEvent, memo, type PointerEvent, type Ref, useId } from "react";
 
 import {
 	DASH_ARRAY,
@@ -83,9 +83,10 @@ export interface RadialRingProps {
 
 /**
  * A single concentric ring: a background track plus an animated progress arc.
- * Pure/presentational - all geometry comes from `core/`.
+ * Pure/presentational - all geometry comes from `core/`. Memoized: pass
+ * stable callbacks to skip re-renders when sibling state (e.g. a tooltip) changes.
  */
-export function RadialRing(props: RadialRingProps): JSX.Element {
+export const RadialRing = memo(function RadialRing(props: RadialRingProps): JSX.Element {
 	const {
 		center,
 		radius,
@@ -124,7 +125,15 @@ export function RadialRing(props: RadialRingProps): JSX.Element {
 	);
 	const overflowPath =
 		overflowFraction > 0
-			? describeArc(center, center, radius, overflowFraction, startAngle, clockwise, maxSweepDegrees)
+			? describeArc(
+					center,
+					center,
+					radius,
+					overflowFraction,
+					startAngle,
+					clockwise,
+					maxSweepDegrees,
+				)
 			: "";
 
 	const marker =
@@ -191,7 +200,8 @@ export function RadialRing(props: RadialRingProps): JSX.Element {
 			aria-label={accessibleName}
 			aria-valuenow={datum.percent}
 			aria-valuemin={ARIA_MIN}
-			aria-valuemax={ARIA_MAX}
+			aria-valuemax={Math.max(ARIA_MAX, datum.percent)}
+			aria-valuetext={`${datum.percent}%`}
 			tabIndex={isClickable ? 0 : undefined}
 			onClick={isClickable ? handleActivate : undefined}
 			onKeyDown={isClickable ? handleKeyDown : undefined}
@@ -286,4 +296,4 @@ export function RadialRing(props: RadialRingProps): JSX.Element {
 			) : null}
 		</g>
 	);
-}
+});

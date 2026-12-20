@@ -59,7 +59,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "scripts": {
     "start": "vite --config vite.demo.config.ts",

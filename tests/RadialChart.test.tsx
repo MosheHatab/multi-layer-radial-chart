@@ -25,9 +25,35 @@ describe("RadialChart", () => {
 		expect(move).toHaveAttribute("aria-valuemax", "100");
 	});
 
-	it("labels the chart as an image", () => {
-		render(<RadialChart data={sampleData} size={240} animate={false} />);
-		expect(screen.getByRole("img")).toHaveAccessibleName(/Radial progress chart/);
+	it("labels the chart as a group whose rings stay accessible", () => {
+		render(
+			<RadialChart data={sampleData} size={240} animate={false} onSegmentClick={() => undefined} />,
+		);
+		expect(screen.getByRole("group")).toHaveAccessibleName(/Radial progress chart/);
+		// role="img" would make these presentational and unreachable.
+		const rings = screen.getAllByRole("progressbar");
+		expect(rings).toHaveLength(sampleData.length);
+		expect(rings[0]).toHaveAttribute("tabindex", "0");
+	});
+
+	it("keeps aria-valuenow within aria-valuemax when overflowing", () => {
+		render(
+			<RadialChart
+				data={[{ value: 150, max: 100, color: "#000", label: "Over" }]}
+				size={240}
+				animate={false}
+				allowOverflow
+			/>,
+		);
+		const ring = screen.getByRole("progressbar");
+		const now = Number(ring.getAttribute("aria-valuenow"));
+		expect(now).toBeLessThanOrEqual(Number(ring.getAttribute("aria-valuemax")));
+	});
+
+	it("fills its container as a square when no size is given", () => {
+		const { container } = render(<RadialChart data={sampleData} animate={false} />);
+		const chart = container.querySelector(".rc-chart") as HTMLElement;
+		expect(chart.style.aspectRatio).toBe("1 / 1");
 	});
 
 	it("renders a legend when showLegend is set", () => {
@@ -39,7 +65,7 @@ describe("RadialChart", () => {
 	it("handles empty data gracefully", () => {
 		render(<RadialChart data={[]} size={240} animate={false} />);
 		expect(screen.queryAllByRole("progressbar")).toHaveLength(0);
-		expect(screen.getByRole("img")).toHaveAccessibleName("Radial chart with no data");
+		expect(screen.getByRole("group")).toHaveAccessibleName("Radial chart with no data");
 	});
 
 	it("clamps values above max to 100%", () => {
