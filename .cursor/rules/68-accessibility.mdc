@@ -1,0 +1,15 @@
+---
+description: Accessibility for the library's rendered output and demo.
+globs: ["src/**/*", "demo/**/*", "examples/**/*"]
+alwaysApply: false
+---
+# Accessibility (library)
+
+_Adapted from the lobby-admin-portal / lobby-app rule set (2026-12-21)._
+
+- Each ring is exposed as a `progressbar` (`aria-valuenow`/`min`/`max` and a label); the SVG is not one opaque image when rings are interactive.
+- Honour `prefers-reduced-motion`: reduce or skip non-essential animation, and expose an option for callers.
+- Colours that carry meaning meet contrast (3:1 against the background for graphics) and are not the
+  only signal: offer labels, patterns or values.
+- Anything interactive is reachable by keyboard with a visible focus indicator.
+- The demo page passes the same bar: labels on controls, headings in order, keyboard usable.
