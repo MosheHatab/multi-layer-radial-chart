@@ -40,6 +40,11 @@ export interface RadialDatum {
 	readonly color: string;
 	/** Human-readable label used for the legend, tooltip and accessible name. */
 	readonly label: string;
+	/**
+	 * Optional stable identity for this series. Used as the React key so a ring keeps its
+	 * animation state when series are reordered, added or removed. Defaults to `label`.
+	 */
+	readonly id?: string;
 	/** Optional CSS color for the background track. Defaults to a themed track. */
 	readonly trackColor?: string;
 	/** Optional stroke pattern for the progress arc. Defaults to `"solid"`. */
@@ -121,6 +126,11 @@ export interface RingLayout {
 
 /** A datum after validation and normalization, ready for rendering. */
 export interface NormalizedDatum {
+	/**
+	 * Stable React key: `id`, else `label`. Repeats get `#2`, `#3`… in order of appearance
+	 * (set by `validateData`), so keys stay unique without depending on array position.
+	 */
+	readonly key: string;
 	readonly value: number;
 	readonly max: number;
 	readonly color: string;

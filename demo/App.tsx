@@ -312,6 +312,8 @@ export function App(): JSX.Element {
 	const animatedPercent = useCountUp(totalPercent, {
 		durationMs: animationDurationMs,
 		animate: effectiveAnimate,
+		// Count up from 0 alongside the rings' entrance animation.
+		from: 0,
 	});
 
 	const setValue = (index: number, value: number): void => {

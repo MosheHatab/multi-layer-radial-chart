@@ -69,8 +69,8 @@ export function RadialChartLabels(props: RadialChartLabelsProps): JSX.Element | 
 
 	return (
 		<ul className="rc-legend">
-			{data.map((datum, index) => (
-				<li className="rc-legend-item" key={`${datum.label}-${index}`}>
+			{data.map((datum) => (
+				<li className="rc-legend-item" key={datum.key}>
 					<span
 						className="rc-legend-swatch"
 						style={swatchStyle(datum)}

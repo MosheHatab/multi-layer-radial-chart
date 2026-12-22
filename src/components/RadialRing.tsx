@@ -19,6 +19,8 @@ const ARIA_MIN = 0;
 const ARIA_MAX = 100;
 const FULL_OPACITY = 1;
 const FULL_FRACTION = 1;
+/** Where a ring's arc starts on first render when animating: empty. */
+const ENTRANCE_START_FRACTION = 0;
 
 /** Static blur style for the overflow tip shadow (depends only on constants). */
 const OVERFLOW_SHADOW_STYLE = { filter: `blur(${OVERFLOW_SHADOW_BLUR}px)` };
@@ -77,7 +79,7 @@ export interface RadialRingProps {
 	 * ring becomes focusable and keyboard-operable.
 	 */
 	onActivate?: (datum: NormalizedDatum) => void;
-	/** Optional forwarded ref (React 19 ref-as-prop). */
+	/** Optional ref to the ring `<g>` (React 19 ref-as-prop; ignored on React 18, which strips `ref` from props). */
 	ref?: Ref<SVGGElement>;
 }
 
@@ -106,7 +108,8 @@ export const RadialRing = memo(function RadialRing(props: RadialRingProps): JSX.
 	} = props;
 
 	const targetFraction = allowOverflow ? datum.rawFraction : datum.fraction;
-	const animatedFraction = useAnimatedValue(targetFraction, durationMs, animate);
+	// Entrance: rings grow from empty on first render (when animation is on).
+	const animatedFraction = useAnimatedValue(targetFraction, durationMs, animate, ENTRANCE_START_FRACTION);
 	const baseFraction = Math.min(animatedFraction, FULL_FRACTION);
 	const overflowFraction = allowOverflow ? clamp(animatedFraction - FULL_FRACTION, 0, 1) : 0;
 

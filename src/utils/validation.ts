@@ -70,6 +70,7 @@ export function normalizeDatum(datum: RadialDatum, index: number): NormalizedDat
 	}
 
 	return {
+		key: typeof datum.id === "string" && datum.id.length > 0 ? datum.id : label,
 		value,
 		max,
 		color,
@@ -93,5 +94,11 @@ export function validateData(data: readonly RadialDatum[]): NormalizedDatum[] {
 		warn("`data` must be an array of RadialDatum; received a non-array value.");
 		return [];
 	}
-	return data.map(normalizeDatum);
+	const seen = new Map<string, number>();
+	return data.map((datum, index) => {
+		const normalized = normalizeDatum(datum, index);
+		const count = (seen.get(normalized.key) ?? 0) + 1;
+		seen.set(normalized.key, count);
+		return count === 1 ? normalized : { ...normalized, key: `${normalized.key}#${count}` };
+	});
 }

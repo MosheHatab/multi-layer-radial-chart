@@ -1,26 +1,32 @@
 import { useEffect, useRef, useState } from "react";
 
+import { canUseFrameClock, subscribeFrame } from "../utils/frameClock";
 import { easeOutCubic, lerp } from "../utils/math";
 
 /**
- * Tween a numeric value toward `target` using `requestAnimationFrame`.
+ * Tween a numeric value toward `target` on the shared animation clock
+ * (one `requestAnimationFrame` loop for all tweens; see `utils/frameClock`).
+ *
+ * `initial` is where the first animation starts (e.g. `0` for an entrance that
+ * grows from empty). It defaults to `target`, i.e. no entrance animation.
  *
  * When `enabled` is false, `durationMs <= 0`, or `requestAnimationFrame` is
- * unavailable (SSR), the value snaps to `target`. Changing `target` mid-flight
+ * unavailable, the value snaps to `target`. Changing `target` mid-flight
  * restarts the tween from the currently displayed value for a smooth handoff.
  */
-export function useAnimatedValue(target: number, durationMs: number, enabled: boolean): number {
-	const [value, setValue] = useState(target);
-	const displayedRef = useRef(target);
-	const fromRef = useRef(target);
-	const startRef = useRef<number | null>(null);
-	const frameRef = useRef<number | null>(null);
+export function useAnimatedValue(
+	target: number,
+	durationMs: number,
+	enabled: boolean,
+	initial: number = target,
+): number {
+	const animates = enabled && durationMs > 0;
+	// Server and first client render agree (no rAF check here), so hydration matches.
+	const [value, setValue] = useState(() => (animates ? initial : target));
+	const displayedRef = useRef(value);
 
 	useEffect(() => {
-		const canAnimate =
-			enabled && durationMs > 0 && typeof requestAnimationFrame !== "undefined";
-
-		if (!canAnimate) {
+		if (!animates || !canUseFrameClock()) {
 			displayedRef.current = target;
 			// Intentional one-shot snap when animation is disabled or unsupported.
 			// eslint-disable-next-line react-hooks/set-state-in-effect
@@ -28,33 +34,23 @@ export function useAnimatedValue(target: number, durationMs: number, enabled: bo
 			return;
 		}
 
-		fromRef.current = displayedRef.current;
-		startRef.current = null;
+		const from = displayedRef.current;
+		let start: number | null = null;
 
-		const tick = (now: number): void => {
-			if (startRef.current === null) {
-				startRef.current = now;
+		const unsubscribe = subscribeFrame((now) => {
+			if (start === null) {
+				start = now;
 			}
-			const elapsed = now - startRef.current;
-			const progress = Math.min(1, elapsed / durationMs);
-			const next = lerp(fromRef.current, target, easeOutCubic(progress));
-
+			const progress = Math.min(1, (now - start) / durationMs);
+			const next = lerp(from, target, easeOutCubic(progress));
 			displayedRef.current = next;
 			setValue(next);
-
-			if (progress < 1) {
-				frameRef.current = requestAnimationFrame(tick);
+			if (progress >= 1) {
+				unsubscribe();
 			}
-		};
-
-		frameRef.current = requestAnimationFrame(tick);
-		return () => {
-			if (frameRef.current !== null) {
-				cancelAnimationFrame(frameRef.current);
-				frameRef.current = null;
-			}
-		};
-	}, [target, durationMs, enabled]);
+		});
+		return unsubscribe;
+	}, [target, durationMs, animates]);
 
 	return value;
 }

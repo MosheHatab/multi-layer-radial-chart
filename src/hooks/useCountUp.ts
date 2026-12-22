@@ -10,6 +10,11 @@ export interface UseCountUpOptions {
 	animate?: boolean;
 	/** Decimal places to keep. Default `0` (integer count-up). */
 	decimals?: number;
+	/**
+	 * Value to count from on first render, e.g. `0` to match the chart's entrance animation.
+	 * Default: `target` (no entrance; later changes still animate).
+	 */
+	from?: number;
 }
 
 const DEFAULT_DECIMALS = 0;
@@ -24,8 +29,9 @@ export function useCountUp(target: number, options: UseCountUpOptions = {}): num
 		durationMs = DEFAULT_COUNT_UP_MS,
 		animate = true,
 		decimals = DEFAULT_DECIMALS,
+		from = target,
 	} = options;
 
-	const raw = useAnimatedValue(target, durationMs, animate);
+	const raw = useAnimatedValue(target, durationMs, animate, from);
 	return roundTo(raw, decimals);
 }

@@ -152,7 +152,7 @@ export function RadialChart(props: RadialChartProps): JSX.Element {
 						const datum = normalized[index];
 						return (
 							<RadialRing
-								key={`${datum.label}-${index}`}
+								key={datum.key}
 								center={center}
 								radius={ring.radius}
 								strokeWidth={ring.strokeWidth}

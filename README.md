@@ -52,7 +52,7 @@ A high-performance, dependency-free **React 19 + TypeScript** library for multi-
 npm install multi-layer-radial-chart
 ```
 
-React 19 is a peer dependency.
+React 18.2+ or 19 is a peer dependency (`ref` passed straight to `<RadialRing>` needs React 19).
 
 ## Usage
 
@@ -107,6 +107,22 @@ Set `allowOverflow` so a value greater than its `max` overruns the ring as an ov
 
 ```tsx
 <RadialChart allowOverflow data={[{ value: 135, max: 100, color: "#fb2576", label: "Move" }]} />
+```
+
+### Stable series identity (`id`)
+
+Rings are keyed by `id`, else `label`, never by position. Give each datum an `id` when labels can repeat or change, so a ring keeps its animation when series are reordered, added or removed:
+
+```tsx
+<RadialChart data={[{ id: "move", value: 420, max: 600, color: "#fb2576", label: "Move" }]} />
+```
+
+### Entrance animation
+
+With animation on, rings grow from empty on first render, then tween on later changes; with `animate={false}` or `prefers-reduced-motion` they appear at their values. All rings (and `useCountUp`) share one `requestAnimationFrame` loop. To count the centre value up with them, pass `from: 0`:
+
+```tsx
+const percent = useCountUp(total, { from: 0 });
 ```
 
 ### Goal markers (`threshold`)
